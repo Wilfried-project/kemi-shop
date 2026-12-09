@@ -28,9 +28,10 @@ DO $$ BEGIN ALTER TABLE "ProductPromotion" ADD CONSTRAINT "ProductPromotion_prom
 export async function GET() {
   try {
     // Step 1: Create tables
-    const statements = SCHEMA_SQL.split(';').map(s => s.trim()).filter(s => s.length > 0);
-    for (const stmt of statements) {
-      await prisma.$executeRawUnsafe(stmt + ';');
+    const statements = SCHEMA_SQL.split(';\n').map(s => s.trim()).filter(s => s.length > 0);
+    for (const rawStmt of statements) {
+      const stmt = rawStmt.endsWith(';') ? rawStmt : rawStmt + ';';
+      await prisma.$executeRawUnsafe(stmt);
     }
 
     // Step 2: Check if already seeded
