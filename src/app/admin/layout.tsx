@@ -12,6 +12,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const links = [
     { href: '/admin', label: 'Dashboard', icon: '📊' },
+    { href: '/admin/categories', label: 'Categories', icon: '📂' },
     { href: '/admin/produits', label: 'Produits', icon: '🍊' },
     { href: '/admin/commandes', label: 'Commandes', icon: '📦' },
     { href: '/admin/promotions', label: 'Promos', icon: '🏷️' },
