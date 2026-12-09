@@ -34,10 +34,47 @@ export async function GET() {
       await prisma.$executeRawUnsafe(stmt);
     }
 
-    // Step 2: Check if already seeded
+    // Step 2: Always update product images
+    const imageUpdates: Record<string, string> = {
+      'persil-detox': '/images/products/persil-detox.jpg',
+      'red-juice': '/images/products/red-juice.jpg',
+      'brule-graisse': '/images/products/brule-graisse.jpg',
+      'booster': '/images/products/booster.jpg',
+      'ginger-shot': '/images/products/ginger-shot.jpg',
+      'elixir-shot': '/images/products/elixir-shot.jpg',
+      'reveil-cobra-shot': '/images/products/reveil-cobra-shot.jpg',
+      'jus-orange-frais': '/images/products/jus-orange-frais.jpg',
+      'jus-ananas-frais': '/images/products/jus-ananas-frais.jpg',
+      'jus-pasteque-frais': '/images/products/jus-pasteque-frais.jpg',
+      'gobelet-de-fruits': '/images/products/gobelet-de-fruits.jpg',
+      'petit-pot-de-fruits': '/images/products/petit-pot-de-fruits.jpg',
+      'salade-fruits-fraicheurs': '/images/products/salade-fruits-fraicheurs.jpg',
+      'barquette-de-fruits': '/images/products/barquette-de-fruits.jpg',
+      'verrine-de-fruits': '/images/products/verrine-de-fruits.jpg',
+      'brochettes-de-fruits': '/images/products/brochettes-de-fruits.jpg',
+      'pack-10-bouteilles': '/images/products/pack-10-bouteilles.jpg',
+      'pack-10-mini-shots': '/images/products/pack-10-mini-shots.jpg',
+      'pack-immunite-complet': '/images/products/pack-immunite-complet.jpg',
+      'pack-special-bien-etre': '/images/products/pack-special-bien-etre.jpg',
+      'box-surprise': '/images/products/box-surprise.jpg',
+      'plateau-de-fruits': '/images/products/plateau-de-fruits.jpg',
+      'buffet-fruits-evenement': '/images/products/buffet-fruits-evenement.jpg',
+      'coffret-fraises-chocolat': '/images/products/coffret-fraises-chocolat.jpg',
+      'bouquet-fraises-chocolat': '/images/products/bouquet-fraises-chocolat.jpg',
+    };
+
+    let imagesUpdated = 0;
+    for (const [slug, imageUrl] of Object.entries(imageUpdates)) {
+      try {
+        await prisma.product.updateMany({ where: { slug }, data: { image: imageUrl } });
+        imagesUpdated++;
+      } catch { /* product may not exist yet */ }
+    }
+
+    // Check if already seeded
     const existing = await prisma.admin.findFirst();
     if (existing) {
-      return NextResponse.json({ message: 'Tables creees. Base de donnees deja initialisee.', seeded: false });
+      return NextResponse.json({ message: 'Base de donnees deja initialisee. Images mises a jour!', seeded: false, imagesUpdated });
     }
 
     // Step 3: Seed data
@@ -70,32 +107,32 @@ export async function GET() {
     const catEvenements = await prisma.category.create({ data: { name: 'Événements & Prestations', slug: 'evenements', description: 'Brochettes, plateaux, buffets de fruits', order: 6 } });
     const catChocolat = await prisma.category.create({ data: { name: 'Fraises au Chocolat', slug: 'fraises-au-chocolat', description: 'Fraises enrobées de chocolat', order: 7 } });
 
-    const products: { name: string; slug: string; description: string; price: number; categoryId: string; featured?: boolean; tags: string; minOrder?: number; unit?: string }[] = [
-      { name: 'Persil Detox', slug: 'persil-detox', description: 'Jus vert detox à base de persil, 100% pur jus.', price: 3000, categoryId: catJus.id, featured: true, tags: 'detox,vert,persil' },
-      { name: 'Red Juice', slug: 'red-juice', description: 'Jus rouge à base de betterave, 100% pur jus.', price: 3000, categoryId: catJus.id, featured: true, tags: 'betterave,rouge,antioxydant' },
-      { name: 'Brûle Graisse', slug: 'brule-graisse', description: 'Jus brûle-graisse 100% pur jus.', price: 3000, categoryId: catJus.id, featured: true, tags: 'minceur,energie,detox' },
-      { name: 'Booster', slug: 'booster', description: 'Jus orange à base de carotte, 100% pur jus.', price: 3000, categoryId: catJus.id, featured: true, tags: 'carotte,vitamines,energie' },
-      { name: 'Ginger Shot', slug: 'ginger-shot', description: 'Concentré de gingembre et citron, 100% naturel.', price: 1000, categoryId: catShots.id, featured: true, tags: 'gingembre,citron,immunite' },
-      { name: 'Élixir Shot', slug: 'elixir-shot', description: 'Concentré au curcuma, anti-inflammatoire naturel.', price: 1000, categoryId: catShots.id, featured: true, tags: 'curcuma,anti-inflammatoire' },
-      { name: 'Réveil Cobra Shot', slug: 'reveil-cobra-shot', description: 'Concentré à base de souchet. Focus et énergie.', price: 1000, categoryId: catShots.id, featured: true, tags: 'souchet,energie,vitalite' },
-      { name: "Jus d'Orange Frais", slug: 'jus-orange-frais', description: "Jus d'orange 100% naturel, pressé frais.", price: 1500, categoryId: catSignature.id, featured: true, tags: 'orange,frais,naturel' },
-      { name: "Jus d'Ananas Frais", slug: 'jus-ananas-frais', description: "Jus d'ananas 100% naturel, pressé frais.", price: 1500, categoryId: catSignature.id, tags: 'ananas,frais' },
-      { name: 'Jus de Pastèque Frais', slug: 'jus-pasteque-frais', description: 'Jus de pastèque 100% naturel.', price: 1500, categoryId: catSignature.id, tags: 'pasteque,frais' },
-      { name: 'Gobelet de Fruits', slug: 'gobelet-de-fruits', description: 'Gobelet de fruits frais découpés.', price: 1500, categoryId: catSalades.id, featured: true, tags: 'gobelet,frais' },
-      { name: 'Salade de Fruits Fraîcheurs', slug: 'salade-fruits-fraicheurs', description: 'Plateau de salade de fruits frais composé.', price: 5000, categoryId: catSalades.id, featured: true, tags: 'salade,plateau' },
-      { name: 'Barquette de Fruits', slug: 'barquette-de-fruits', description: 'Barquette de fruits frais découpés.', price: 3000, categoryId: catSalades.id, tags: 'barquette,mix' },
-      { name: 'Petit Pot de Fruits', slug: 'petit-pot-de-fruits', description: 'Petit pot de fruits frais individuel.', price: 1500, categoryId: catSalades.id, tags: 'pot,individuel' },
-      { name: 'Verrine de Fruits', slug: 'verrine-de-fruits', description: 'Verrine de fruits frais élégante.', price: 2000, categoryId: catSalades.id, tags: 'verrine,elegant' },
-      { name: 'Pack 10 Bouteilles de Jus', slug: 'pack-10-bouteilles', description: 'Pack de 10 bouteilles de jus naturels.', price: 28000, categoryId: catPacks.id, featured: true, tags: 'pack,economique' },
-      { name: 'Pack 10 Mini Shots', slug: 'pack-10-mini-shots', description: 'Pack de 10 mini shots au choix.', price: 10000, categoryId: catPacks.id, tags: 'pack,shots' },
-      { name: 'Pack Immunité Complet', slug: 'pack-immunite-complet', description: '30 shots pour transformer votre corps.', price: 29000, categoryId: catPacks.id, featured: true, tags: 'pack,immunite' },
-      { name: 'Pack Spécial Bien-être', slug: 'pack-special-bien-etre', description: 'Salade de fruits + jus Brûle Graisse.', price: 8000, categoryId: catPacks.id, tags: 'pack,bien-etre' },
-      { name: 'Box Surprise', slug: 'box-surprise', description: 'Box surprise gourmande avec fruits frais.', price: 20000, categoryId: catPacks.id, tags: 'box,surprise,cadeau' },
-      { name: 'Brochettes de Fruits', slug: 'brochettes-de-fruits', description: 'Brochettes de fruits pour événements. Min. 50.', price: 500, minOrder: 50, unit: 'brochette', categoryId: catEvenements.id, tags: 'brochette,evenement' },
-      { name: 'Plateau de Fruits', slug: 'plateau-de-fruits', description: 'Plateau de fruits pour événements.', price: 15000, categoryId: catEvenements.id, tags: 'plateau,evenement' },
-      { name: 'Buffet de Fruits / Événement', slug: 'buffet-fruits-evenement', description: 'Prestations fruitées pour mariages.', price: 50000, categoryId: catEvenements.id, tags: 'buffet,traiteur' },
-      { name: 'Coffret Fraises au Chocolat', slug: 'coffret-fraises-chocolat', description: 'Coffret de fraises enrobées de chocolat.', price: 15000, categoryId: catChocolat.id, featured: true, tags: 'fraise,chocolat,coffret' },
-      { name: 'Bouquet de Fraises au Chocolat', slug: 'bouquet-fraises-chocolat', description: 'Bouquet de fraises enrobées de chocolat.', price: 20000, categoryId: catChocolat.id, tags: 'bouquet,fraise,chocolat' },
+    const products: { name: string; slug: string; description: string; price: number; categoryId: string; featured?: boolean; tags: string; minOrder?: number; unit?: string; image?: string }[] = [
+      { name: 'Persil Detox', slug: 'persil-detox', description: 'Jus vert detox à base de persil, 100% pur jus.', price: 3000, categoryId: catJus.id, featured: true, tags: 'detox,vert,persil', image: '/images/products/persil-detox.jpg' },
+      { name: 'Red Juice', slug: 'red-juice', description: 'Jus rouge à base de betterave, 100% pur jus.', price: 3000, categoryId: catJus.id, featured: true, tags: 'betterave,rouge,antioxydant', image: '/images/products/red-juice.jpg' },
+      { name: 'Brûle Graisse', slug: 'brule-graisse', description: 'Jus brûle-graisse 100% pur jus.', price: 3000, categoryId: catJus.id, featured: true, tags: 'minceur,energie,detox', image: '/images/products/brule-graisse.jpg' },
+      { name: 'Booster', slug: 'booster', description: 'Jus orange à base de carotte, 100% pur jus.', price: 3000, categoryId: catJus.id, featured: true, tags: 'carotte,vitamines,energie', image: '/images/products/booster.jpg' },
+      { name: 'Ginger Shot', slug: 'ginger-shot', description: 'Concentré de gingembre et citron, 100% naturel.', price: 1000, categoryId: catShots.id, featured: true, tags: 'gingembre,citron,immunite', image: '/images/products/ginger-shot.jpg' },
+      { name: 'Élixir Shot', slug: 'elixir-shot', description: 'Concentré au curcuma, anti-inflammatoire naturel.', price: 1000, categoryId: catShots.id, featured: true, tags: 'curcuma,anti-inflammatoire', image: '/images/products/elixir-shot.jpg' },
+      { name: 'Réveil Cobra Shot', slug: 'reveil-cobra-shot', description: 'Concentré à base de souchet. Focus et énergie.', price: 1000, categoryId: catShots.id, featured: true, tags: 'souchet,energie,vitalite', image: '/images/products/reveil-cobra-shot.jpg' },
+      { name: "Jus d'Orange Frais", slug: 'jus-orange-frais', description: "Jus d'orange 100% naturel, pressé frais.", price: 1500, categoryId: catSignature.id, featured: true, tags: 'orange,frais,naturel', image: '/images/products/jus-orange-frais.jpg' },
+      { name: "Jus d'Ananas Frais", slug: 'jus-ananas-frais', description: "Jus d'ananas 100% naturel, pressé frais.", price: 1500, categoryId: catSignature.id, tags: 'ananas,frais', image: '/images/products/jus-ananas-frais.jpg' },
+      { name: 'Jus de Pastèque Frais', slug: 'jus-pasteque-frais', description: 'Jus de pastèque 100% naturel.', price: 1500, categoryId: catSignature.id, tags: 'pasteque,frais', image: '/images/products/jus-pasteque-frais.jpg' },
+      { name: 'Gobelet de Fruits', slug: 'gobelet-de-fruits', description: 'Gobelet de fruits frais découpés.', price: 1500, categoryId: catSalades.id, featured: true, tags: 'gobelet,frais', image: '/images/products/gobelet-de-fruits.jpg' },
+      { name: 'Salade de Fruits Fraîcheurs', slug: 'salade-fruits-fraicheurs', description: 'Plateau de salade de fruits frais composé.', price: 5000, categoryId: catSalades.id, featured: true, tags: 'salade,plateau', image: '/images/products/salade-fruits-fraicheurs.jpg' },
+      { name: 'Barquette de Fruits', slug: 'barquette-de-fruits', description: 'Barquette de fruits frais découpés.', price: 3000, categoryId: catSalades.id, tags: 'barquette,mix', image: '/images/products/barquette-de-fruits.jpg' },
+      { name: 'Petit Pot de Fruits', slug: 'petit-pot-de-fruits', description: 'Petit pot de fruits frais individuel.', price: 1500, categoryId: catSalades.id, tags: 'pot,individuel', image: '/images/products/petit-pot-de-fruits.jpg' },
+      { name: 'Verrine de Fruits', slug: 'verrine-de-fruits', description: 'Verrine de fruits frais élégante.', price: 2000, categoryId: catSalades.id, tags: 'verrine,elegant', image: '/images/products/verrine-de-fruits.jpg' },
+      { name: 'Pack 10 Bouteilles de Jus', slug: 'pack-10-bouteilles', description: 'Pack de 10 bouteilles de jus naturels.', price: 28000, categoryId: catPacks.id, featured: true, tags: 'pack,economique', image: '/images/products/pack-10-bouteilles.jpg' },
+      { name: 'Pack 10 Mini Shots', slug: 'pack-10-mini-shots', description: 'Pack de 10 mini shots au choix.', price: 10000, categoryId: catPacks.id, tags: 'pack,shots', image: '/images/products/pack-10-mini-shots.jpg' },
+      { name: 'Pack Immunité Complet', slug: 'pack-immunite-complet', description: '30 shots pour transformer votre corps.', price: 29000, categoryId: catPacks.id, featured: true, tags: 'pack,immunite', image: '/images/products/pack-immunite-complet.jpg' },
+      { name: 'Pack Spécial Bien-être', slug: 'pack-special-bien-etre', description: 'Salade de fruits + jus Brûle Graisse.', price: 8000, categoryId: catPacks.id, tags: 'pack,bien-etre', image: '/images/products/pack-special-bien-etre.jpg' },
+      { name: 'Box Surprise', slug: 'box-surprise', description: 'Box surprise gourmande avec fruits frais.', price: 20000, categoryId: catPacks.id, tags: 'box,surprise,cadeau', image: '/images/products/box-surprise.jpg' },
+      { name: 'Brochettes de Fruits', slug: 'brochettes-de-fruits', description: 'Brochettes de fruits pour événements. Min. 50.', price: 500, minOrder: 50, unit: 'brochette', categoryId: catEvenements.id, tags: 'brochette,evenement', image: '/images/products/brochettes-de-fruits.jpg' },
+      { name: 'Plateau de Fruits', slug: 'plateau-de-fruits', description: 'Plateau de fruits pour événements.', price: 15000, categoryId: catEvenements.id, tags: 'plateau,evenement', image: '/images/products/plateau-de-fruits.jpg' },
+      { name: 'Buffet de Fruits / Événement', slug: 'buffet-fruits-evenement', description: 'Prestations fruitées pour mariages.', price: 50000, categoryId: catEvenements.id, tags: 'buffet,traiteur', image: '/images/products/buffet-fruits-evenement.jpg' },
+      { name: 'Coffret Fraises au Chocolat', slug: 'coffret-fraises-chocolat', description: 'Coffret de fraises enrobées de chocolat.', price: 15000, categoryId: catChocolat.id, featured: true, tags: 'fraise,chocolat,coffret', image: '/images/products/coffret-fraises-chocolat.jpg' },
+      { name: 'Bouquet de Fraises au Chocolat', slug: 'bouquet-fraises-chocolat', description: 'Bouquet de fraises enrobées de chocolat.', price: 20000, categoryId: catChocolat.id, tags: 'bouquet,fraise,chocolat', image: '/images/products/bouquet-fraises-chocolat.jpg' },
     ];
 
     for (const p of products) {
@@ -104,7 +141,7 @@ export async function GET() {
           name: p.name, slug: p.slug, description: p.description, price: p.price,
           categoryId: p.categoryId, featured: 'featured' in p ? Boolean(p.featured) : false,
           minOrder: 'minOrder' in p ? Number(p.minOrder) : 1, unit: 'unit' in p ? String(p.unit) : 'piece',
-          tags: p.tags ?? null, active: true, stock: 100,
+          tags: p.tags ?? null, active: true, stock: 100, image: p.image ?? null,
         },
       });
     }
